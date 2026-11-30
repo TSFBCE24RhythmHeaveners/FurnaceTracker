@@ -172,9 +172,6 @@ namespace CSE1_PACKED {
 
     };
 
-    struct CSE1_SWEEP_FREQ {
-        CSE1_DOUBLE_REG FREQ_SPEED;
-    };
 
     struct CSE1_LFO {
         CSE1_REG PHASE;
@@ -184,7 +181,7 @@ namespace CSE1_PACKED {
         std::array<CSE1_FILTER, CSE1_FILTER_NUMBER> FILTERS;
         std::array<CSE1_REG, 3> dummy;
         CSE1_LFO_CONFIG LFO_CONFIG;
-        std::array<CSE1_SWEEP_FREQ, CSE1_OPER_NUMBER+1> SWEEP_FREQS;
+        std::array<CSE1_DOUBLE_REG, CSE1_OPER_NUMBER+1> dummy2;
         CSE1_LFO LFO1;
         CSE1_LFO LFO2;
     };
