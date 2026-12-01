@@ -19,8 +19,8 @@ void DivPlatformCSE1::acquireDirect(blip_buffer_t** bb, size_t len) {
     const unsigned int shiftedNeedlePos=sharedNeedlePos>>OSCBUF_PREC;
     for (int c=0; c<CSE1_CHANNEL_NUMBER; c++) {
       putSampleIKnowWhatIAmDoing(oscBuf[c],shiftedNeedlePos, !isMuted[c] ? chip.CSE1_GET_SAMPLE(c) : 0);
-      newVolume[0] += !isMuted[c] ? chip.CHANNELS.OUTS_L[c] : 0;
-      newVolume[1] += !isMuted[c] ? chip.CHANNELS.OUTS_R[c] : 0;
+      newVolume[0] += !isMuted[c] ? chip.CHANNELS.OUTS_L[c]>>3 : 0;
+      newVolume[1] += !isMuted[c] ? chip.CHANNELS.OUTS_R[c]>>3 : 0;
     }
     blip_add_delta(bb[0], h, newVolume[0]-oldVolume[0]);
     blip_add_delta(bb[1], h, newVolume[1]-oldVolume[1]);
