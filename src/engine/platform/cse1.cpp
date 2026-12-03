@@ -123,20 +123,26 @@ void DivPlatformCSE1::tick(bool sysTick) {
     }
     if (chan[i].std.panL.had) {
       const int val=chan[i].std.panL.val&0xffff;
-      chan[i].m_outL = scalepan * (val < 0xffff ? val : 0x10000);
+      chan[i].m_outL = scalepan * val;
     }
     if (chan[i].std.panR.had) {
       const int val=chan[i].std.panR.val&0xffff;
-      chan[i].m_outR = scalepan * (val < 0xffff ? val : 0x10000);
+      chan[i].m_outR = scalepan * val;
     }
     if (chan[i].std.vol.had) {
       const int val=chan[i].std.vol.val&0xffff;
-      chan[i].m_outA = scaleVolume * (val < 0xffff ? val : 0x10000);
+      chan[i].m_outA = scaleVolume * val;
     }
+
+    // uint64_t originVol = chan[i].vol;
+    // if (amigaVolumeLike) originVol *= 0x0403;
+    // else originVol *= 0x0101;
 
     for (size_t fi = 0; fi < CSE1_FILTER_NUMBER ; fi++) {
       chip.CHANNELS.CHANNEL[i].SPEC.FILTERS[fi].OUT_L = chan[i].std.op[fi].am.val * chan[i].vol >> 8;
       chip.CHANNELS.CHANNEL[i].SPEC.FILTERS[fi].OUT_R = chan[i].std.op[fi].vib.val * chan[i].vol >> 8;
+      //       chip.CHANNELS.CHANNEL[i].SPEC.FILTERS[fi].OUT_L = cse1_vsl_16<double>(chan[i].std.op[fi].am.val, originVol);
+      // chip.CHANNELS.CHANNEL[i].SPEC.FILTERS[fi].OUT_R = cse1_vsl_16<double>(chan[i].std.op[fi].vib.val, originVol);
       if (chan[i].std.op[fi].dr.had) { // cutoff
         chip.CHANNELS.CHANNEL[i].SPEC.FILTERS[fi].CUTOFF = chan[i].std.op[fi].dr.val;
       }
@@ -187,7 +193,24 @@ void DivPlatformCSE1::tick(bool sysTick) {
     const auto outRbuf = originVol < 0xffff ? (originOutR*chan[i].m_outR>>16)*originVol>>16 : (originOutR*chan[i].m_outR>>16);
     chip.CHANNELS.CHANNEL[i].OUT.OUT_L = (chan[i].outL2) < 0xff ? outLbuf * chan[i].outL2>>8 : outLbuf;
     chip.CHANNELS.CHANNEL[i].OUT.OUT_R= (chan[i].outR2) < 0xff ? outRbuf * chan[i].outR2>>8 : outRbuf;
+
+    // chan[i].outVol=cse1_vsl_16<double>(originVol, chan[i].m_outA);
+    //
+    // chip.CHANNELS.CHANNEL[i].OUT.OUT_L=
+    //   cse1_vsl_16<double>(cse1_vsl_16<double>(cse1_vsl_16<double>(chan[i].m_outL,chan[i].outL), chan[i].outL2*0x0101), chan[i].outVol);
+    // chip.CHANNELS.CHANNEL[i].OUT.OUT_R= chan[i].outVol=
+    //   cse1_vsl_16<double>(cse1_vsl_16<double>(cse1_vsl_16<double>(chan[i].m_outR,chan[i].outR), chan[i].outR2*0x0101), chan[i].outVol);
   }
+}
+
+template<typename T>
+constexpr T DivPlatformCSE1::cse1_vsl_16(T i, T i2) {
+  return VOL_SCALE_LINEAR(i, i2, (T)65535.0);
+}
+
+template<typename T>
+constexpr T DivPlatformCSE1::cse1_vol_scale_linear(T i, T i2, T range) {
+  return VOL_SCALE_LINEAR(i, i2, range);
 }
 
 SharedChannel* DivPlatformCSE1::getChanState(int ch) {
@@ -442,6 +465,10 @@ size_t DivPlatformCSE1::getSampleMemCapacity(int index) {
 
 size_t DivPlatformCSE1::getSampleMemUsage(int index) {
   return index == 0 ? sampleMemLen : 0;
+}
+
+float DivPlatformCSE1::getGain(int ch, int vol) {
+  return (waveTable.volume_line[chip.CHANNELS.CHANNEL[ch].OUT.OUT_L]+waveTable.volume_line[chip.CHANNELS.CHANNEL[ch].OUT.OUT_R])/65550.0*0.5f;
 }
 
 bool DivPlatformCSE1::isSampleLoaded(int index, int sample) {

@@ -46,6 +46,7 @@ class DivPlatformCSE1 : public DivDispatch {
     friend void putDispatchChip(void*,int);
     friend void putDispatchChan(void*,int,int);
 public:
+    float getGain(int ch, int vol) override;
     void acquireDirect(blip_buffer_t **bb, size_t len) override;
     bool hasAcquireDirect() override;
     bool hasSoftPan(int ch) override;
@@ -86,6 +87,13 @@ public:
 
     void reset() override;
     void tick(bool sysTick=true) override;
+
+    template<class T>
+    constexpr T cse1_vsl_16(T i, T i2);
+
+    template<class T>
+    constexpr T cse1_vol_scale_linear(T i, T i2, T range);
+
     int init(DivEngine* parent, int channels, int sugRate, const DivConfig& flags) override;
     void quit() override;
 
