@@ -57,7 +57,7 @@ void DivPlatformCSE1::tick(bool sysTick) {
     auto scaleVolume = 1;
     switch (ins->type) {
       case DIV_INS_QSOUND: {
-        scaleVolume = 0x0004; // 0x3fff
+        scaleVolume = 0x0004; // 0x3fff*4
         break;
       }
       case DIV_INS_SNES: {
@@ -66,7 +66,7 @@ void DivPlatformCSE1::tick(bool sysTick) {
       }
       case DIV_INS_ES5506:
       case DIV_INS_AMIGA: {
-        scaleVolume = 0x03ff; // 40 * 4 = 100
+        scaleVolume = 0x03ff; // 0x40 * 4 = 100
         break;
       }
       default: break;
@@ -74,9 +74,12 @@ void DivPlatformCSE1::tick(bool sysTick) {
 
     auto scalepan = 1;
     switch (ins->type) {
-      case DIV_INS_ES5506:
+      case DIV_INS_ES5506: {
+        scalepan = 0x10; // 4096 * 0x8 = 32768
+        break;
+      }
       case DIV_INS_AMIGA: {
-        scalepan = 0x01ff; // 40 * 4 = 100
+        scalepan = 0x01ff; // 0x40 * 4 = 0x100
         break;
       }
       default: break;
@@ -403,6 +406,11 @@ int DivPlatformCSE1::dispatch(DivCommand c) {
       break;
     case DIV_CMD_MACRO_RESTART:
       chan[c.chan].std.restart(c.value);
+      break;
+    case DIV_CMD_SAMPLE_POS:
+      for (auto& cse1_oper_state : chip.CHANNELS.CHANNEL[c.chan].OPS.OP) {
+        cse1_oper_state.PHASE = std::min(cse1_oper_state.START_PHASE + c.value, cse1_oper_state.END_PHASE);
+      }
       break;
     default:
       break;
