@@ -56,6 +56,11 @@ void DivPlatformCSE1::tick(bool sysTick) {
 
     auto scaleVolume = 1;
     switch (ins->type) {
+      case DIV_INS_RF5C68:
+      case DIV_INS_YMZ280B: {
+        scaleVolume = 0x0101;
+        break;
+      }
       case DIV_INS_QSOUND: {
         scaleVolume = 0x0004; // 0x3fff*4
         break;
@@ -232,7 +237,7 @@ int DivPlatformCSE1::dispatch(DivCommand c) {
       chan[c.chan].keyOn=true;
       {
         switch (ins->type) {
-          case DIV_INS_SNES:
+          case DIV_INS_RF5C68:
           case DIV_INS_YMZ280B:
           case DIV_INS_ES5506:
           case DIV_INS_QSOUND:
