@@ -18,7 +18,7 @@ namespace CSE1_PACKED {
         this->CHANNELS.clock(wave_table);
     }
 
-    CSE1_DOUBLE_SIG_REG CSE1::CSE1_GET_SAMPLE(uint8_t ch) const noexcept { // Osc
+    CSE1_DOUBLE_SIG_REG CSE1::CSE1_GET_SAMPLE(uint8_t ch) const noexcept { // Only Oscilloscope!
         int64_t ret = (static_cast<int64_t>(this->CHANNELS.OUTS_L[ch]) + static_cast<int64_t>(this->CHANNELS.OUTS_R[ch]))>>3;
         if (ret < INT16_MIN) ret = INT16_MIN;
         if (ret > INT16_MAX) ret = INT16_MAX;
