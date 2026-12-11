@@ -267,6 +267,8 @@ namespace CSE1_PACKED {
         CSE1_DOUBLE_SIG_REG CSE1_GET_SAMPLE(uint8_t ch) const noexcept;
 
         void hard_reset();
+
+        static const char* about() noexcept;
     };
 
     CSE1_DOUBLE_REG MULT_CALC(CSE1_DOUBLE_REG left, uint8_t right) noexcept;

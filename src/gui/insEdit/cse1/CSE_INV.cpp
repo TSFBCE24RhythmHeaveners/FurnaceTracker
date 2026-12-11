@@ -532,10 +532,7 @@ if (ImGui::BeginPopup(fmt::sprintf("lfsr_taps_popup%d", i).c_str())) {
     }
 
     if (ImGui::BeginTabItem("About")) {
-        ImGui::Text("Soft Core Version: Beta 0.2.0");
-        ImGui::Text("Name: Cecnull1 Sound Engine 1");
-        ImGui::Text("Or  : Audio Cecnull1 Engine 1");
-        ImGui::Text("Author: Cecnull1");
+        ImGui::Text(CSE1_PACKED::CSE1::about());
         ImGui::EndTabItem();
     }
 }

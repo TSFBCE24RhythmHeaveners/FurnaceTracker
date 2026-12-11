@@ -11,6 +11,20 @@
 namespace CSE1_PACKED {
     constexpr double_t PI = 3.1415926535897932384626433832795028841971L; // 背出的PI
 
+    const char *CSE1::about() noexcept {
+        return
+        "CSE1\n"
+        "Version: 3.2.1\n"
+        "更改 (Only Chinese):\n"
+        "- 修改了DAC、滤波器、滤波器的音量的行为\n"
+        "- 修改了LFSR噪声部分，行为保证不会改变。\n"
+        "- 本更新属于部分破坏性更新，需要滤波器的曲子要修改音量曲线。\n"
+        "- 现在内核内置About\n"
+        "- 本更新信息以此为主\n"
+        "END"
+        ;
+    }
+
     void CSE1::hard_reset() {
         this->CHANNELS = CSE1_CHANNELS();
     }
