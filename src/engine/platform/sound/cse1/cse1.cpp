@@ -6,9 +6,24 @@
 
 #include <algorithm>
 #include <cmath>
+#include <bit>
 
 namespace CSE1_PACKED {
-    constexpr long double PI = 3.1415926535897932384626433832795028841971L; // 背出的PI
+    constexpr double_t PI = 3.1415926535897932384626433832795028841971L; // 背出的PI
+
+    const char *CSE1::about() noexcept {
+        return
+        "CSE1\n"
+        "Version: 3.2.1\n"
+        "更改 (Only Chinese):\n"
+        "- 修改了DAC、滤波器、滤波器的音量的行为\n"
+        "- 修改了LFSR噪声部分，行为保证不会改变。\n"
+        "- 本更新属于部分破坏性更新，需要滤波器的曲子要修改音量曲线。\n"
+        "- 现在内核内置About\n"
+        "- 本更新信息以此为主\n"
+        "END"
+        ;
+    }
 
     void CSE1::hard_reset() {
         this->CHANNELS = CSE1_CHANNELS();
@@ -59,8 +74,8 @@ namespace CSE1_PACKED {
                 for (size_t f = 0; f < SPEC.FILTERS.size(); f++) {
                     // TPT-ZDF SVF (Analog)
                     SPEC.FILTERS[f].clock_1_2(wave_table, f, value, LeftBuf2, RightBuf2);
-                    LeftBuf3 += static_cast<int64_t>(bit_cast<float>(value.VFB_L[f])*32767.0f)*SPEC.FILTERS[f].OUT_L>>16;
-                    RightBuf3 += static_cast<int64_t>(bit_cast<float>(value.VFB_R[f])*32767.0f)*SPEC.FILTERS[f].OUT_R>>16;
+                    LeftBuf3 += value.VFB_OUT_L[f];
+                    RightBuf3 += value.VFB_OUT_R[f];
                 }
                 break;
             }
@@ -77,51 +92,51 @@ namespace CSE1_PACKED {
         CSE1_FILTER_PRIVATE<3> &value,
         const CSE1_DOUBLE_SIG_REG in1,
         const CSE1_DOUBLE_SIG_REG in2) const {
-        float inL = 0.0f;
-        float inR = 0.0f;
+        double_t inL = 0.0;
+        double_t inR = 0.0;
         if (this->GET_INPUTS() & 1) {
-            inL += static_cast<float>(in1) * (1.0f / 32768.0f);
-            inR += static_cast<float>(in2) * (1.0f / 32768.0f);
+            inL += static_cast<double_t>(in1) * (1.0 / 32768.0);
+            inR += static_cast<double_t>(in2) * (1.0 / 32768.0);
         }
         if (this->GET_INPUTS() & 2) {
-            inL += bit_cast<float>(value.VFB_L[0]);
-            inR += bit_cast<float>(value.VFB_R[0]);
+            inL += bit_cast<double_t>(value.VFB_L[0]);
+            inR += bit_cast<double_t>(value.VFB_R[0]);
         }
         if (this->GET_INPUTS() & 4) {
-            inL += bit_cast<float>(value.VFB_L[1]);
-            inR += bit_cast<float>(value.VFB_R[1]);
+            inL += bit_cast<double_t>(value.VFB_L[1]);
+            inR += bit_cast<double_t>(value.VFB_R[1]);
         }
         if (this->GET_INPUTS() & 8) {
-            inL += bit_cast<float>(value.VFB_L[2]);
-            inR += bit_cast<float>(value.VFB_R[2]);
+            inL += bit_cast<double_t>(value.VFB_L[2]);
+            inR += bit_cast<double_t>(value.VFB_R[2]);
         }
 
-        const float g = table.cutoffTable[this->CUTOFF];
+        const double_t g = table.cutoffTable[this->CUTOFF];
 
-        const float q = (static_cast<float>(this->GET_RES())+1.0f) * (1.0f / 16.0f);
-        const float R = 1.0f / (2.0f * q);
+        const double_t q = static_cast<double_t>(this->GET_RES()) * (1.0 / 16.0) + 1e-8;
+        const double_t R = 1.0f / (2.0f * q);
 
-        const auto s1L = bit_cast<float>(value.BUF_BAND_L[index]);
-        const auto s2L = bit_cast<float>(value.BUF_LOW_L[index]);
-        const auto s1R = bit_cast<float>(value.BUF_BAND_R[index]);
-        const auto s2R = bit_cast<float>(value.BUF_LOW_R[index]);
-        const float denom = 1.0f + 2.0f * R * g + g * g;
+        const auto s1L = bit_cast<double_t>(value.BUF_BAND_L[index]);
+        const auto s2L = bit_cast<double_t>(value.BUF_LOW_L[index]);
+        const auto s1R = bit_cast<double_t>(value.BUF_BAND_R[index]);
+        const auto s2R = bit_cast<double_t>(value.BUF_LOW_R[index]);
+        const double_t denom = 1.0 + 2.0 * R * g + g * g;
 
-        const float hpL = (inL - (2.0f * R + g) * s1L - s2L) / denom;
-        const float bpL = g * hpL + s1L;
-        const float lpL = g * bpL + s2L;
+        const double_t hpL = (inL - (2.0 * R + g) * s1L - s2L) / denom;
+        const double_t bpL = g * hpL + s1L;
+        const double_t lpL = g * bpL + s2L;
 
-        const float hpR = (inR - (2.0f * R + g) * s1R - s2R) / denom;
-        const float bpR = g * hpR + s1R;
-        const float lpR = g * bpR + s2R;
+        const double_t hpR = (inR - (2.0 * R + g) * s1R - s2R) / denom;
+        const double_t bpR = g * hpR + s1R;
+        const double_t lpR = g * bpR + s2R;
 
-        value.BUF_BAND_L[index] = bit_cast<CSE1_DOUBLE_SIG_REG>(g * hpL + bpL);
-        value.BUF_LOW_L[index] = bit_cast<CSE1_DOUBLE_SIG_REG>(g * bpL + lpL);
-        value.BUF_BAND_R[index] = bit_cast<CSE1_DOUBLE_SIG_REG>(g * hpR + bpR);
-        value.BUF_LOW_R[index] = bit_cast<CSE1_DOUBLE_SIG_REG>(g * bpR + lpR);
+        value.BUF_BAND_L[index] = bit_cast<uint64_t>(g * hpL + bpL);
+        value.BUF_LOW_L[index] = bit_cast<uint64_t>(g * bpL + lpL);
+        value.BUF_BAND_R[index] = bit_cast<uint64_t>(g * hpR + bpR);
+        value.BUF_LOW_R[index] = bit_cast<uint64_t>(g * bpR + lpR);
 
-        float outL = 0.0f;
-        float outR = 0.0f;
+        double_t outL = 0.0f;
+        double_t outR = 0.0f;
         if (this->GET_TYPES() & 1) {
             outL += lpL;
             outR += lpR;
@@ -139,8 +154,10 @@ namespace CSE1_PACKED {
             outR += inR;
         }
 
-        value.VFB_L[index] = bit_cast<CSE1_DOUBLE_SIG_REG>(outL);
-        value.VFB_R[index] = bit_cast<CSE1_DOUBLE_SIG_REG>(outR);
+        value.VFB_L[index] = bit_cast<uint64_t>(outL);
+        value.VFB_R[index] = bit_cast<uint64_t>(outR);
+        value.VFB_OUT_L[index] = static_cast<int32_t>(outL*table.volume_line[OUT_L]*0.5);
+        value.VFB_OUT_R[index] = static_cast<int32_t>(outR*table.volume_line[OUT_R]*0.5);
     }
 
     void CSE1_FILTER::clock_1(
@@ -148,8 +165,8 @@ namespace CSE1_PACKED {
         const size_t index,
         const CSE1_DOUBLE_SIG_REG in1,
         const CSE1_DOUBLE_SIG_REG in2) const {
-        CSE1_DOUBLE_SIG_REG inL = 0;
-        CSE1_DOUBLE_SIG_REG inR = 0;
+        int64_t inL = 0;
+        int64_t inR = 0;
         if (this->GET_INPUTS() & 1) {
             inL += in1;
             inR += in2;
@@ -170,18 +187,18 @@ namespace CSE1_PACKED {
         const CSE1_REG f = this->CUTOFF;
         const CSE1_REG q = 0x100 - this->GET_RES();
 
-        const auto lowL = value.BUF_LOW_L[index];
-        const auto bandL = value.BUF_BAND_L[index];
-        const auto highL = inL - lowL - ((q * bandL) >> 8);
-        const auto newLowL = lowL + ((f * bandL) >> 16);
-        const auto newBandL = bandL + ((f * highL) >> 16);
+        const int64_t lowL = value.BUF_LOW_L[index];
+        const int64_t bandL = value.BUF_BAND_L[index];
+        const int64_t highL = inL - lowL - ((q * bandL) >> 8);
+        const int64_t newLowL = lowL + ((f * bandL) >> 16);
+        const int64_t newBandL = bandL + ((f * highL) >> 16);
 
 
-        const auto lowR = value.BUF_LOW_R[index];
-        const auto bandR = value.BUF_BAND_R[index];
-        const auto highR = inR - lowR - ((q * bandR) >> 8);
-        const auto newLowR = lowR + ((f * bandR) >> 16);
-        const auto newBandR = bandR + ((f * highR) >> 16);
+        const int64_t lowR = value.BUF_LOW_R[index];
+        const int64_t bandR = value.BUF_BAND_R[index];
+        const int64_t highR = inR - lowR - ((q * bandR) >> 8);
+        const int64_t newLowR = lowR + ((f * bandR) >> 16);
+        const int64_t newBandR = bandR + ((f * highR) >> 16);
 
 
         value.BUF_LOW_L[index] = newLowL;
@@ -190,8 +207,8 @@ namespace CSE1_PACKED {
         value.BUF_BAND_R[index] = newBandR;
 
 
-        CSE1_DOUBLE_SIG_REG outL = 0;
-        CSE1_DOUBLE_SIG_REG outR = 0;
+        int64_t outL = 0;
+        int64_t outR = 0;
         if (this->GET_TYPES() & 1) outL += newLowL;
         if (this->GET_TYPES() & 2) outL += highL;
         if (this->GET_TYPES() & 4) outL += newBandL;
@@ -447,26 +464,7 @@ namespace CSE1_PACKED {
                     case CSE1_3: {
                         if (this->PHASE & 0x10000000) {
                             this->PHASE &= 0x0fffffff;
-                            this->DUTY = (this->DUTY >> 1) | ((
-                                (
-                                    ((this->DUTY >> 0x0) & (this->LFSR_TAPS >> 0x0)) ^
-                                    ((this->DUTY >> 0x1) & (this->LFSR_TAPS >> 0x1)) ^
-                                    ((this->DUTY >> 0x2) & (this->LFSR_TAPS >> 0x2)) ^
-                                    ((this->DUTY >> 0x3) & (this->LFSR_TAPS >> 0x3)) ^
-                                    ((this->DUTY >> 0x4) & (this->LFSR_TAPS >> 0x4)) ^
-                                    ((this->DUTY >> 0x5) & (this->LFSR_TAPS >> 0x5)) ^
-                                    ((this->DUTY >> 0x6) & (this->LFSR_TAPS >> 0x6)) ^
-                                    ((this->DUTY >> 0x7) & (this->LFSR_TAPS >> 0x7)) ^
-                                    ((this->DUTY >> 0x8) & (this->LFSR_TAPS >> 0x8)) ^
-                                    ((this->DUTY >> 0x9) & (this->LFSR_TAPS >> 0x9)) ^
-                                    ((this->DUTY >> 0xA) & (this->LFSR_TAPS >> 0xA)) ^
-                                    ((this->DUTY >> 0xB) & (this->LFSR_TAPS >> 0xB)) ^
-                                    ((this->DUTY >> 0xC) & (this->LFSR_TAPS >> 0xC)) ^
-                                    ((this->DUTY >> 0xD) & (this->LFSR_TAPS >> 0xD)) ^
-                                    ((this->DUTY >> 0xE) & (this->LFSR_TAPS >> 0xE)) ^
-                                    ((this->DUTY >> 0xF) & (this->LFSR_TAPS >> 0xF))
-                                    )&1
-                                )<<15);
+                            this->DUTY = (this->DUTY >> 1) | (reg_parity(this->DUTY & this->LFSR_TAPS)<<15);
                         }
                         break;
                     }
@@ -478,21 +476,35 @@ namespace CSE1_PACKED {
             }
             case OPER_ONESHOT_SAMPLE: {
                 return wave_table.enable_linear ?
-                ((wave_table.memPCM[PHASE]^0x8000)*static_cast<CSE1_REG>(~DUTY)>>16)
-                + ((wave_table.memPCM[PHASE+1 <= END_PHASE ? PHASE+1 : END_PHASE]^0x8000)*DUTY>>16)
+                (((wave_table.memPCM[PHASE]^0x8000)*static_cast<CSE1_REG>(~DUTY)>>16)
+                + ((wave_table.memPCM[PHASE+1 <= END_PHASE ? PHASE+1 : END_PHASE]^0x8000)*DUTY>>16))
                 ^ 0x8000
                 : wave_table.memPCM[PHASE];
             }
             case OPER_LOOP_SAMPLE: {
                 return wave_table.enable_linear ?
-                ((wave_table.memPCM[PHASE]^0x8000)*static_cast<CSE1_REG>(~DUTY)>>16)
-                + ((wave_table.memPCM[PHASE+1 <= END_PHASE ? PHASE+1 : PHASE-END_PHASE+START_PHASE]^0x8000)*DUTY>>16)
+                (((wave_table.memPCM[PHASE]^0x8000)*static_cast<CSE1_REG>(~DUTY)>>16)
+                + ((wave_table.memPCM[PHASE+1 <= END_PHASE ? PHASE+1 : PHASE-END_PHASE+START_PHASE]^0x8000)*DUTY>>16))
                 ^ 0x8000
                 : wave_table.memPCM[PHASE];
             }
             default: return 0;
         }
     }
+
+    constexpr unsigned reg_parity(const uint16_t v) noexcept {
+#if defined(__cpp_lib_bitops)
+        return static_cast<unsigned>(std::popcount(v) & 1);
+#elif defined(__GNUC__) || defined(__clang__)
+        return static_cast<unsigned>(__builtin_popcount(v) & 1);
+#else
+        unsigned x = v;
+        x ^= x >> 8;  x ^= x >> 4;
+        x ^= x >> 2;  x ^= x >> 1;
+        return x & 1;
+#endif
+    }
+
 
     CSE1_CONFIG_AND_TABLE::CSE1_CONFIG_AND_TABLE(): memPCM(nullptr), default_volume_line(1), fastSpeed(0x4000), chipType(CSE1_2), fm_iter(1), enable_linear(true) {
         for (size_t i = 0; i < sine.size(); i++) {

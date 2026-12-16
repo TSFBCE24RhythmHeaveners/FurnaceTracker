@@ -127,14 +127,14 @@ namespace CSE1_PACKED {
         std::array<CSE1_REG, 5> dummy1;
         CSE1_REG OUT_L;
         std::array<CSE1_REG, 2> dummy2;
-        CSE1_DOUBLE_REG OUT_TABLE_L;
+        CSE1_DOUBLE_REG dummy4;
         CSE1_MIS IN_R;
         CSE1_DOUBLE_REG PITCH;
         CSE1_DOUBLE_REG TL_TABLE;
         CSE1_CHANNEL_FLAGS_A FLAGS_A;
         CSE1_REG OUT_R;
         CSE1_DOUBLE_REG dummy3;
-        CSE1_DOUBLE_REG OUT_TABLE_R;
+        CSE1_DOUBLE_REG dummy5;
     };
 
     struct CSE1_FILTER {
@@ -206,12 +206,14 @@ namespace CSE1_PACKED {
 
     template<size_t L>
     struct CSE1_FILTER_PRIVATE {
-        CSE1_DOUBLE_SIG_REG BUF_LOW_L[L];
-        CSE1_DOUBLE_SIG_REG BUF_BAND_L[L];
-        CSE1_DOUBLE_SIG_REG BUF_LOW_R[L];
-        CSE1_DOUBLE_SIG_REG BUF_BAND_R[L];
-        CSE1_DOUBLE_SIG_REG VFB_L[L];
-        CSE1_DOUBLE_SIG_REG VFB_R[L];
+        uint64_t BUF_LOW_L[L];
+        uint64_t BUF_BAND_L[L];
+        uint64_t BUF_LOW_R[L];
+        uint64_t BUF_BAND_R[L];
+        uint64_t VFB_L[L];
+        uint64_t VFB_R[L];
+        int32_t VFB_OUT_L[L];
+        int32_t VFB_OUT_R[L];
 
         static constexpr size_t size() noexcept { return L; }
     };
@@ -265,11 +267,14 @@ namespace CSE1_PACKED {
         CSE1_DOUBLE_SIG_REG CSE1_GET_SAMPLE(uint8_t ch) const noexcept;
 
         void hard_reset();
+
+        static const char* about() noexcept;
     };
 
     CSE1_DOUBLE_REG MULT_CALC(CSE1_DOUBLE_REG left, uint8_t right) noexcept;
     CSE1_REG BIT_EX(bool v) noexcept;
     CSE1_DOUBLE_REG BIT_EX_32(bool v) noexcept;
+    constexpr unsigned reg_parity(uint16_t) noexcept;
 }
 
 #undef CSE1_BIT_FIELD_MEMBER
